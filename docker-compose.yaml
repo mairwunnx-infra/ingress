@@ -29,6 +29,27 @@ services:
     volumes:
       - npmdata:/data
       - npmletsencrypt:/etc/letsencrypt
+  backup-npm:
+    image: offen/docker-volume-backup:v2
+    container_name: backup-npm
+    environment:
+      TZ: ${TZ}
+      AWS_ENDPOINT: ${AWS_ENDPOINT}
+      AWS_ENDPOINT_PROTO: ${AWS_ENDPOINT_PROTO}
+      AWS_S3_BUCKET_NAME: ${AWS_S3_BUCKET_NAME}
+      AWS_S3_PATH: ${AWS_S3_INGRESS_NPM_PATH}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      BACKUP_CRON_EXPRESSION: ${BACKUP_CRON_EXPRESSION}
+      BACKUP_FILENAME: ${BACKUP_INGRESS_NPM_FILENAME}
+      BACKUP_PRUNING_PREFIX: ${BACKUP_INGRESS_NPM_PRUNING_PREFIX}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS}
+    volumes:
+      - npmdata:/backup/npm/data:ro
+      - npmletsencrypt:/backup/npm/letsencrypt:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [infra]
+    restart: unless-stopped
 volumes:
   npmdata: {}
   npmletsencrypt: {}

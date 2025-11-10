@@ -24,6 +24,8 @@ services:
       - '80:80'
       - '443:443'
       - '81:81'
+      - "6379:6379"
+      - "5432:5432"
     pull_policy: always
     restart: unless-stopped
     volumes:

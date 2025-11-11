@@ -32,7 +32,7 @@ services:
       - npmdata:/data
       - npmletsencrypt:/etc/letsencrypt
   traefik:
-    image: traefik:v3.2
+    image: ghcr.io/mairwunnx-infra/traefik:v3.2-1.0.0
     container_name: traefik-tcp
     cpus: '0.5'
     mem_limit: 256m
@@ -42,6 +42,8 @@ services:
       - --providers.docker.exposedbydefault=false
       - --entrypoints.pg.address=:5432
       - --entrypoints.redis.address=:6379
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
       - --certificatesresolvers.le.acme.email=personal@mairwunnx.com
       - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
       - --certificatesresolvers.le.acme.dnschallenge.provider=regru

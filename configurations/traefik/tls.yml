@@ -1,0 +1,8 @@
+tls:
+  options:
+    pg:
+      # Говорим Traefik'у, что он поддерживает ALPN-протокол 'postgresql'
+      # Это нужно, чтобы pgAdmin/libpq не ругались на
+      # "client requested unsupported application protocols ([postgresql])"
+      alpnProtocols:
+        - "postgresql"

@@ -1,0 +1,130 @@
+name: 🚀 Build and Push Traefik
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - '.version.traefik'
+      - 'Dockerfile.traefik'
+      - 'configurations/traefik/**'
+      - '.github/workflows/build-traefik.yml'
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  ORG: mairwunnx-infra
+  TRAEFIK_IMAGE: traefik
+  PLATFORMS: linux/amd64
+
+jobs:
+  version-check:
+    name: 🔍 Check Traefik Version Changes
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master'
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      version-changed: ${{ steps.version-changed.outputs.changed }}
+      should-release: ${{ steps.should-release.outputs.release }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - name: Get current Traefik version
+        id: version
+        run: |
+          VERSION=$(cat .version.traefik)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "📦 Traefik version: $VERSION"
+
+      - name: Check if Traefik version changed
+        id: version-changed
+        run: |
+          if git diff HEAD~1 HEAD --name-only | grep -q "^.version.traefik$"; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+            echo "✅ Traefik version file changed"
+          else
+            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "❌ Traefik version file not changed"
+          fi
+
+      - name: Should we build & push?
+        id: should-release
+        run: |
+          if [[ "${{ github.ref }}" == "refs/heads/master" && "${{ steps.version-changed.outputs.changed }}" == "true" ]]; then
+            echo "release=true" >> $GITHUB_OUTPUT
+            echo "🚀 Will build and push Traefik image"
+          else
+            echo "release=false" >> $GITHUB_OUTPUT
+            echo "⏭️ Skipping Traefik release (not master or version not changed)"
+          fi
+
+  changes:
+    name: Detect Traefik changes
+    runs-on: ubuntu-latest
+    outputs:
+      traefik: ${{ steps.filter.outputs.traefik }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Paths filter
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          filters: |
+            traefik:
+              - '.version.traefik'
+              - 'Dockerfile.traefik'
+              - 'configurations/traefik/**'
+              - '.github/workflows/build-traefik.yml'
+
+  build-traefik:
+    name: 🔨 Build & push (Traefik)
+    needs: [changes, version-check]
+    if: needs.changes.outputs.traefik == 'true' && github.ref == 'refs/heads/master' && needs.version-check.outputs.version-changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Meta (traefik)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.ORG }}/${{ env.TRAEFIK_IMAGE }}
+          tags: |
+            type=raw,value=${{ needs.version-check.outputs.version }},enable=true
+            type=sha,prefix=sha-,format=short
+
+      - name: Build & Push (traefik)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.traefik
+          push: true
+          platforms: ${{ env.PLATFORMS }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          no-cache: true

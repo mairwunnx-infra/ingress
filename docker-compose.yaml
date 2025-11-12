@@ -32,7 +32,7 @@ services:
       - npmdata:/data
       - npmletsencrypt:/etc/letsencrypt
   traefik:
-    image: ghcr.io/mairwunnx-infra/traefik:v3.2-1.0.0
+    image: ghcr.io/mairwunnx-infra/traefik:v3.6-1.0.0
     container_name: traefik-tcp
     cpus: '0.5'
     mem_limit: 256m

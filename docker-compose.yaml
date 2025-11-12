@@ -50,6 +50,7 @@ services:
       - --certificatesresolvers.le.acme.dnschallenge.resolvers=1.1.1.1:53,8.8.8.8:53
       - --certificatesresolvers.le.acme.dnschallenge.delaybeforecheck=10
       - --ping=true
+      - --log.level=INFO
       - --accesslog=true
     healthcheck:
       test: ["CMD", "traefik", "healthcheck", "--ping"]

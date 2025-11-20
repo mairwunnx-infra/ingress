@@ -34,7 +34,7 @@ jobs:
       should-release: ${{ steps.should-release.outputs.release }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
         with:
           fetch-depth: 2
 
@@ -74,7 +74,7 @@ jobs:
       traefik: ${{ steps.filter.outputs.traefik }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
 
       - name: Paths filter
         id: filter
@@ -94,7 +94,7 @@ jobs:
     if: needs.changes.outputs.traefik == 'true' && github.ref == 'refs/heads/master' && needs.version-check.outputs.version-changed == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: docker/setup-qemu-action@v3
 

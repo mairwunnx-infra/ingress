@@ -20,6 +20,8 @@ services:
     mem_limit: 256m
     mem_reservation: 128m
     networks: [infra, public]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       TZ: ${TZ}
     ports:

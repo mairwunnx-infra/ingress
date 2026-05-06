@@ -1,2 +1,2 @@
-FROM traefik:3.6
+FROM traefik:v3.7
 COPY configurations/traefik/tls.yml /etc/traefik/dynamic/tls.yml
